@@ -30,6 +30,8 @@
 #include <gdk/gdkx.h>
 #endif
 
+#include <libxfce4util/libxfce4util.h>
+
 #include <exo/exo-execute.h>
 #include <exo/exo-alias.h>
 
@@ -102,34 +104,15 @@ set_environment (gchar *display)
 static gchar *
 find_fallback_application_from_rc_file (const gchar *category)
 {
-  gchar    *cfg = NULL;
-  gchar    *data = NULL;
-  gchar    *contents = NULL;
-  gchar    *app = NULL;
-  gchar    *path = NULL;
-  GKeyFile *keyfile;
+  const gchar *app;
+  gchar       *path = NULL;
+  XfceRc      *rc;
 
-  cfg = g_strconcat(g_get_user_config_dir(), "/xfce4/helpers.rc", NULL);
-
-  if (g_file_get_contents (cfg, &contents, NULL, NULL))
-  {
-    data = g_strconcat("[Default]\n", contents, NULL);
-    keyfile = g_key_file_new ();
-    if (g_key_file_load_from_data (keyfile, data, -1, G_KEY_FILE_NONE, NULL))
-    {
-      app = g_key_file_get_string (keyfile, "Default", category, NULL);
-      if (app != NULL)
-      {
-        path = g_find_program_in_path(app);
-        g_free (app);
-      }
-    }
-    g_key_file_free (keyfile);
-    g_free (data);
-    g_free (contents);
-  }
-
-  g_free (cfg);
+  rc = xfce_rc_config_open (XFCE_RESOURCE_CONFIG, "xfce4/helpers.rc", TRUE);
+  app = xfce_rc_read_entry_untranslated (rc, category, NULL);
+  if (app != NULL)
+    path = g_find_program_in_path (app);
+  xfce_rc_close (rc);
 
   return path;
 }
